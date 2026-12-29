@@ -29,30 +29,30 @@ const Q=$('#q-copy');if(Q)Q.onclick=()=>copy($$('.ask li').map((l,i)=>`${i+1}. $
 
 // Guided lesson: steps, charts and tables. Nothing typed here leaves the reader's phone.
 if($('.step')){
-const st=$$('.step'),cover=$('.cover'),N=st.length,bar=$('.go-bar'),dlg=$('.steps-all'),FAC=D.fac;
+const st=$$('.step'),cover=$('.cover'),N=st.length,bar=$('.go-bar'),dlg=$('.steps-all'),atop=$('.app-top'),FAC=D.fac;
 let at=-1;const names=st.map(s=>s.dataset.name);
 const store=(k,v)=>{try{if(v===undefined)return localStorage['pepper-'+k];localStorage['pepper-'+k]=v}catch{}};
-const show=(n,push=true)=>{at=Math.max(-1,Math.min(N-1,n));document.body.classList.remove('all');
-  cover.hidden=at>=0;$('.end').hidden=true;bar.hidden=at<0;st.forEach((s,i)=>s.classList.toggle('on',i===at));
-  $$('.prog i').forEach((e,i)=>e.classList.toggle('d',i<=at));$('.list',bar).textContent=`${at+1} of ${N}`;
+const show=(n,push=true)=>{const was=at;at=Math.max(-1,Math.min(N-1,n));document.body.classList.remove('all');
+  cover.hidden=at>=0;$('.end').hidden=true;bar.hidden=at<0;atop.hidden=at<0;st.forEach((s,i)=>{s.classList.toggle('on',i===at);s.classList.toggle('fwd',i===at&&at>was&&was>=0);s.classList.toggle('bwd',i===at&&at<was)});const nt=at>=0&&st[at].classList.contains('dark');atop.classList.toggle('night',nt);bar.classList.toggle('night',nt);$('b',atop).textContent=names[at]||'';$('.ls',atop).textContent=`${at+1}/${N}`;$('meta[name=theme-color]').content=at<0||nt?'#0C0806':'#F7F2E6';
+  $$('.prog').forEach(p=>$$('i',p).forEach((e,i)=>e.classList.toggle('d',i<=at)));$('.list',bar).textContent=`${at+1} of ${N}`;
   $('.next',bar).innerHTML=at<N-1?`<small>Next</small>${names[at+1]}`:'Finish';
   $$('.s',dlg).forEach((b,i)=>b.toggleAttribute('aria-current',i===at)||(i===at&&b.setAttribute('aria-current','step')));
   if(push)history.pushState({n:at},'',at<0?location.pathname:'#'+(at+1));
   scrollTo({top:0,behavior:'instant'});if(at>=0){$('h2',st[at]).focus({preventScroll:true});store('at',at);draw()}};
-const end=()=>{$('.end').hidden=false;$('.end').scrollIntoView({behavior:'smooth'})};
+const end=(push=true)=>{$('.end').hidden=false;if(innerWidth>899)return $('.end').scrollIntoView({behavior:'smooth'});at=N-1;cover.hidden=bar.hidden=true;atop.hidden=false;st.forEach(s=>s.classList.remove('on'));atop.classList.add('night');$('b',atop).textContent='Finished';$('.ls',atop).textContent='Steps';$('meta[name=theme-color]').content='#0C0806';if(push)history.pushState({n:'end'},'','#end');scrollTo({top:0,behavior:'instant'})};
 $('.next',bar).onclick=()=>at<N-1?show(at+1):end();$('.back',bar).onclick=()=>show(at-1);
-$('.list',bar).onclick=()=>dlg.showModal();$('.close',dlg).onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+$('.bk',atop).onclick=()=>show($('.end').hidden?at-1:at);$('.ls',atop).onclick=$('.list',bar).onclick=()=>dlg.showModal();$('.close',dlg).onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
 $$('.s',dlg).forEach((b,i)=>b.onclick=()=>{dlg.close();show(i)});
-$('.onepage',dlg).onclick=()=>{dlg.close();document.body.classList.add('all');cover.hidden=false;bar.hidden=true;$('.end').hidden=false;history.pushState({n:'all'},'','#all');scrollTo(0,0);draw()};
+$('.onepage',dlg).onclick=()=>{dlg.close();document.body.classList.add('all');cover.hidden=false;bar.hidden=atop.hidden=true;$('.end').hidden=false;history.pushState({n:'all'},'','#all');scrollTo(0,0);draw()};
 $$('[data-start]').forEach(b=>b.onclick=()=>show(+b.dataset.start));
 addEventListener('popstate',()=>fromHash());
 addEventListener('keydown',e=>{if(at<0||dlg.open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight'&&at<N-1)show(at+1);if(e.key==='ArrowLeft')show(at-1)});
-const fromHash=()=>{const h=location.hash.slice(1);if(h==='all')return $('.onepage',dlg).click();show(h?(parseInt(h)||0)-1:-1,false)};
+const fromHash=()=>{const h=location.hash.slice(1);if(h==='end'){show(N-1,false);return end(false)}if(h==='all')return $('.onepage',dlg).click();show(h?(parseInt(h)||0)-1:-1,false)};
 const last=+store('at');if(last>0&&last<N){const b=$('.resume');b.hidden=false;b.textContent=`Go on from step ${last+1}`;b.onclick=()=>show(last)}
 
 // 1. the gap: two lines, and the space between them
 const Y=D.years;let yi=Y.length-1;
-const draw=()=>{const box=$('#gapc');if(!box||!box.offsetWidth)return;const W=box.offsetWidth,H=Math.min(400,Math.max(280,W*.72)),L=8,R=8,T=34,B=26,max=50000;
+const draw=()=>{const box=$('#gapc');if(!box||!box.offsetWidth)return;const W=box.offsetWidth,H=innerWidth<900?Math.min(270,Math.max(210,innerHeight-540)):Math.min(400,Math.max(280,W*.72)),L=8,R=8,T=34,B=26,max=50000;
   const x=i=>L+22+i*(W-L-R-44)/(Y.length-1),y=v=>H-B-v/max*(H-T-B),line=k=>Y.map((d,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(d[k]).toFixed(1)}`).join('');
   const area=line(1)+Y.map((d,i)=>[x(i),y(d[2])]).reverse().map(p=>`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')+'Z',d=Y[yi];
   const first=!box.firstChild;
@@ -63,7 +63,7 @@ const draw=()=>{const box=$('#gapc');if(!box||!box.offsetWidth)return;const W=bo
   <line x1="${x(yi)}" x2="${x(yi)}" y1="${y(d[1])}" y2="${y(d[2])}" stroke="#1E2A22" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
   <path ${first?'class="draw" pathLength="1"':''} d="${line(1)}" fill="none" stroke="#C2412D" stroke-width="3.5" stroke-linejoin="round"/><path ${first?'class="draw" pathLength="1"':''} d="${line(2)}" fill="none" stroke="#2A8054" stroke-width="3.5" stroke-linejoin="round"/>
   ${Y.map((e,i)=>[1,2].map(k=>`<circle cx="${x(i)}" cy="${y(e[k])}" r="${i===yi?7:4.5}" fill="${k===1?'#C2412D':'#2A8054'}" stroke="#F7F2E6" stroke-width="2"/>`).join('')).join('')}
-  <text x="${x(yi)}" y="${y(d[1])-14}" text-anchor="middle" font-size="17" fill="#1E2A22" stroke="#F7F2E6" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${ind(d[1])}</text><text x="${x(yi)}" y="${y(d[2])+25}" text-anchor="middle" font-size="17" fill="#1E2A22" stroke="#F7F2E6" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${ind(d[2])}</text></svg>`;
+  <text x="${x(yi)}" y="${y(d[1])-14}" text-anchor="middle" font-size="${innerWidth<900?14:17}" fill="#1E2A22" stroke="${innerWidth<900?'#FFFDF8':'#F7F2E6'}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${ind(d[1])}</text><text x="${x(yi)}" y="${y(d[2])+25}" text-anchor="middle" font-size="${innerWidth<900?14:17}" fill="#1E2A22" stroke="${innerWidth<900?'#FFFDF8':'#F7F2E6'}" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${ind(d[2])}</text></svg>`;
   $('#gap-read').innerHTML=`In ${d[0]} India bought <b>${ind(d[1])}</b> tonnes and sold <b>${ind(d[2])}</b>. The gap: <b>${ind(d[1]-d[2])} tonnes</b>.`;
   $$('.yr button').forEach((b,i)=>b.setAttribute('aria-pressed',i===yi));
   $('#gapc svg').onpointerdown=$('#gapc svg').onpointermove=e=>{if(e.type==='pointermove'&&e.pointerType==='touch')return;const r=box.getBoundingClientRect(),n=Math.max(0,Math.min(Y.length-1,Math.round((e.clientX-r.left-L-22)/((W-L-R-44)/(Y.length-1)))));if(n!==yi){yi=n;draw()}}};
@@ -104,3 +104,16 @@ $$('.smp input').forEach(i=>i.oninput=()=>{const t=$('.tag',i.closest('tr')),x=p
 
 fromHash();
 }
+
+// Phone only: top bar, swipe, sheets from the bottom, tabs on the home page
+const phone=matchMedia('(max-width:899px)');
+const pull=document.createElement('dialog');pull.className='pull';pull.innerHTML='<div class="ph"><span></span><button type="button">Done</button></div><div class="pb"></div>';document.body.append(pull);
+let home4=null;const shut=()=>{if(home4){home4.append(...$('.pb',pull).childNodes);home4=null}};
+pull.addEventListener('close',shut);$('.ph button',pull).onclick=()=>{pull.close();shut()};addEventListener('popstate',()=>{if(pull.open){pull.close();shut()}});pull.onclick=e=>{if(e.target===pull)pull.close()};
+$$('.more').forEach(d=>$('summary',d).addEventListener('click',e=>{if(!phone.matches||document.body.classList.contains('all'))return;e.preventDefault();home4=d;$('.ph span',pull).textContent=$('summary',d).textContent;$('.pb',pull).append(...[...d.childNodes].filter(n=>n.nodeName!=='SUMMARY'));pull.showModal();pull.scrollTop=0}));
+if($('.step')){let x0,y0,ok;const m=$('main');
+  m.addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;ok=e.touches.length===1&&x0>28&&x0<innerWidth-28&&!e.target.closest('input,#gapc,select')},{passive:true});
+  m.addEventListener('touchend',e=>{if(!ok||!phone.matches||document.body.classList.contains('all'))return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>2.2*Math.abs(dy)){if(dx<0){if(!/^#(8|end)$/.test(location.hash))$('.go-bar .next').click()}else $('.app-top .bk').click()}},{passive:true})}
+if($('.tabs')){const set=(t,top=true)=>{document.body.dataset.tab=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(top)scrollTo(0,0)};
+  $$('.tabs button').forEach(b=>b.onclick=()=>{set(b.dataset.t);history.replaceState(null,'',b.dataset.t==='numbers'?'#numbers':location.pathname)});set(location.hash==='#numbers'?'numbers':'guides',false);
+  try{const n=+localStorage['pepper-at'];if(n>0){const g=$('.poster .go.btn');if(phone.matches){g.textContent=`Go on from step ${n+1}`;g.closest('a').href='pepper/index.html#'+(n+1)}}}catch{}}
