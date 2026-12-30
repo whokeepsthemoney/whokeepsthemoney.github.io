@@ -30,8 +30,8 @@ const Q=$('#q-copy');if(Q)Q.onclick=()=>copy($$('.ask li').map((l,i)=>`${i+1}. $
 // Guided lesson: steps, charts and tables. Nothing typed here leaves the reader's phone.
 if($('.step')){
 const st=$$('.step'),cover=$('.cover'),N=st.length,bar=$('.go-bar'),dlg=$('.steps-all'),atop=$('.app-top'),FAC=D.fac;
-let at=-1;const names=st.map(s=>s.dataset.name);
-const store=(k,v)=>{try{if(v===undefined)return localStorage['pepper-'+k];localStorage['pepper-'+k]=v}catch{}};
+let at=-1,draw=()=>{};const KEY=(D.key||'pepper')+'-',names=st.map(s=>s.dataset.name);
+const store=(k,v)=>{try{if(v===undefined)return localStorage[KEY+k];localStorage[KEY+k]=v}catch{}};
 const show=(n,push=true)=>{const was=at;at=Math.max(-1,Math.min(N-1,n));document.body.classList.remove('all');
   cover.hidden=at>=0;$('.end').hidden=true;bar.hidden=at<0;atop.hidden=at<0;st.forEach((s,i)=>{s.classList.toggle('on',i===at);s.classList.toggle('fwd',i===at&&at>was&&was>=0);s.classList.toggle('bwd',i===at&&at<was)});const nt=at>=0&&st[at].classList.contains('dark');atop.classList.toggle('night',nt);bar.classList.toggle('night',nt);$('b',atop).textContent=names[at]||'';$('.ls',atop).textContent=`${at+1}/${N}`;$('meta[name=theme-color]').content=at<0||nt?'#0C0806':'#F7F2E6';
   $$('.prog').forEach(p=>$$('i',p).forEach((e,i)=>e.classList.toggle('d',i<=at)));$('.list',bar).textContent=`${at+1} of ${N}`;
@@ -50,9 +50,11 @@ addEventListener('keydown',e=>{if(at<0||dlg.open||/INPUT|SELECT|TEXTAREA/.test(e
 const fromHash=()=>{const h=location.hash.slice(1);if(h==='end'){show(N-1,false);return end(false)}if(h==='all')return $('.onepage',dlg).click();show(h?(parseInt(h)||0)-1:-1,false)};
 const last=+store('at');if(last>0&&last<N){const b=$('.resume');b.hidden=false;b.textContent=`Go on from step ${last+1}`;b.onclick=()=>show(last)}
 
+// pepper only, from here to the end of this block
+if($('#gapc')){
 // 1. the gap: two lines, and the space between them
 const Y=D.years;let yi=Y.length-1;
-const draw=()=>{const box=$('#gapc');if(!box||!box.offsetWidth)return;const W=box.offsetWidth,H=innerWidth<900?Math.min(270,Math.max(210,innerHeight-540)):Math.min(400,Math.max(280,W*.72)),L=8,R=8,T=34,B=26,max=50000;
+draw=()=>{const box=$('#gapc');if(!box||!box.offsetWidth)return;const W=box.offsetWidth,H=innerWidth<900?Math.min(270,Math.max(210,innerHeight-540)):Math.min(400,Math.max(280,W*.72)),L=8,R=8,T=34,B=26,max=50000;
   const x=i=>L+22+i*(W-L-R-44)/(Y.length-1),y=v=>H-B-v/max*(H-T-B),line=k=>Y.map((d,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(d[k]).toFixed(1)}`).join('');
   const area=line(1)+Y.map((d,i)=>[x(i),y(d[2])]).reverse().map(p=>`L${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('')+'Z',d=Y[yi];
   const first=!box.firstChild;
@@ -101,8 +103,37 @@ $$('.smp input').forEach(i=>i.oninput=()=>{const t=$('.tag',i.closest('tr')),x=p
   t.className='tag'+(no===null?'':no?' no':' ok');t.textContent=no===null?'Waiting':no?({density:'✕ Too light',moist:'✕ Too wet',dust:'✕ Too dirty',light:'✕ Too many'}[k]):'✓ Fine';
   const all=$$('.smp .tag'),bad=all.filter(e=>e.classList.contains('no')).length,ok=all.filter(e=>e.classList.contains('ok')).length;
   $('#smp-say').textContent=bad?`${bad} of 4 would worry a buyer. Ask for a better lot, or clean and dry this one.`:ok===4?'All four are where buyers in Europe usually want them. Now send it to the lab.':`${ok} of 4 checked. Keep going.`});
-
+}
 fromHash();
+}
+
+// Cinnamon guide only. Nothing typed here leaves the reader's phone.
+if($('#pair')){
+// 1. spot the real one
+$$('#pair button').forEach(b=>b.onclick=()=>{$('#pair').classList.add('done');const ok=b.classList.contains('real');$('#pair-say').innerHTML=ok?'<b>Yes.</b> Many thin layers, rolled together. That is true cinnamon. The other is cassia.':'<b>That is cassia.</b> One thick bark around a hollow tube. The other one is true cinnamon.'});
+// 2. prices
+const rows=$$('tr.pickable'),say=(r)=>{rows.forEach(x=>{const on=x===r;x.classList.toggle('sel',on);$('.pick',x).setAttribute('aria-pressed',on)});const p=+r.dataset.p;$('#src-say').innerHTML=p===D.real?`A kilo of real cinnamon costs as much as <b>${(D.real/D.cassia).toFixed(1)} kilos</b> of cassia from Vietnam.`:`For the price of one kilo from Sri Lanka, you get <b>${(D.real/p).toFixed(1)} kilos</b> of this.`};
+rows.forEach(r=>r.onclick=()=>say(r));say(rows.find(r=>+r.dataset.p===D.cassia));
+// 3. a hundred sticks
+const yr=$$('#yrs button'),year=i=>{const d=D.years[i],c=Math.round(d[2]/(d[1]+d[2])*100);$$('.hundred i').forEach((e,n)=>e.classList.toggle('t',n>=c));$('.hundred').setAttribute('aria-label',`${c} of 100 sticks are cassia`);yr.forEach((b,n)=>b.setAttribute('aria-pressed',n===i));$('#hun-say').innerHTML=`In ${d[0]}: <b>${ind(d[2])}</b> tonnes of cassia, <b>${ind(d[1])}</b> of true cinnamon. That is <b>${c} in every 100</b>.`};
+yr.forEach((b,i)=>b.onclick=()=>year(i));year(D.years.length-1);
+// 5. look, then the lab number
+const lk=$$('.look tbody tr');lk.forEach(tr=>$$('button',tr).forEach(b=>b.onclick=()=>{$$('button',tr).forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const a=lk.map(t=>$$('button',t).findIndex(x=>x.getAttribute('aria-pressed')==='true')),n=a.filter(x=>x>=0).length,c=a.filter(x=>x===1).length;
+  $('#look-say').textContent=n<4?`${n} of 4 checked. Keep going.`:c===0?'All four point to true cinnamon.':c===4?'All four point to cassia.':a[0]===1?'Mixed signs, but the end of the stick says cassia. Send it to a lab.':'Mixed signs. Do not guess, send it to a lab.'}));
+$('#cou').oninput=e=>{const x=parseFloat(e.target.value),t=$('#cou-t');t.className='tag'+(isNaN(x)?'':x<=.3?' ok':' no');t.textContent=isNaN(x)?'Waiting':x<=.3?'✓ Within the limit':'✕ Over the limit'};$$('.pow').forEach(f=>f.onsubmit=e=>e.preventDefault());
+// 6. what one word costs
+const F=$('#mix').elements,v=n=>Math.max(0,parseFloat(F[n].value)||0),cost=()=>{const kg=v('kg'),p=v('paid'),w=v('worth'),s=v('share')/100,paid=kg*p,worth=kg*((1-s)*p+s*w),gone=paid-worth,big=Math.max(paid,worth,1);
+  $('#share-o').textContent=Math.round(s*100)+'%';$('#mix-n').textContent=gone>0?'You lose '+lakh(gone):gone<0?'Check your prices':'You lose nothing';$('#mix-n').classList.toggle('loss',gone!==0);
+  $('#mix-m').textContent=!kg?'Type how many kilos you want to buy.':gone<0?'Here the cassia price is higher than the cinnamon price.':gone===0?'You got what you paid for.':`You paid for ${ind(kg)} kilos of cinnamon. ${s===1?'All':ind(kg*s)} of them are cassia.`;
+  [['pa',paid],['wo',worth]].forEach(([c,n])=>{$(`.two-bars .${c} i`).style.width=n/big*58+'%';$(`.two-bars .${c} b`).textContent=lakh(n)});
+  $$('#loss tbody tr').forEach(tr=>$$('td',tr).forEach(td=>{const g=+tr.dataset.kg*td.dataset.s*Math.max(0,p-w);td.textContent=g?'−⁠'+lakh(g):'0';td.style.setProperty('--a',g?Math.min(.5,.06+Math.log10(1+g/2e4)*.17).toFixed(2):0)}))};
+$('#mix').oninput=cost;$('#mix').onsubmit=e=>e.preventDefault();cost();
+// 8. the order, in words
+const M=$('#cmsg'),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const T=f=>`Hello ${f('to','seller’s name')},\n\nPlease quote for ${f('kg','10,000')} kilos of true cinnamon, Cinnamomum verum (also called Cinnamomum zeylanicum), whole sticks, grown in ${f('from','Sri Lanka')}. Not cassia.\n\nCoumarin must be 0.3% or less by weight, dry, in a lab report on this same lot.\n\nPlease send ${f('gram','200')} g first. We will both keep a sealed half.\n\nIf the load tests as cassia, I can refuse it, and you pay the cost of sending it back. Do you agree?\n\n${f('me','your name and company')}`;
+const val=n=>M.elements[n].value.trim(),plain=()=>T((n,d)=>val(n)||`[${d}]`),put=()=>$('#letter').innerHTML=T((n,d)=>val(n)?esc(val(n)):`<mark>${d}</mark>`);
+M.oninput=put;M.onsubmit=e=>e.preventDefault();put();$('#m-copy').onclick=()=>copy(plain());$('#m-wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(plain()),'_blank','noopener');
 }
 
 // Phone only: top bar, swipe, sheets from the bottom, tabs on the home page
@@ -116,4 +147,4 @@ if($('.step')){let x0,y0,ok;const m=$('main');
   m.addEventListener('touchend',e=>{if(!ok||!phone.matches||document.body.classList.contains('all'))return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;if(Math.abs(dx)>70&&Math.abs(dx)>2.2*Math.abs(dy)){if(dx<0){if(!/^#(8|end)$/.test(location.hash))$('.go-bar .next').click()}else $('.app-top .bk').click()}},{passive:true})}
 if($('.tabs')){const set=(t,top=true)=>{document.body.dataset.tab=t;$$('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(top)scrollTo(0,0)};
   $$('.tabs button').forEach(b=>b.onclick=()=>{set(b.dataset.t);history.replaceState(null,'',b.dataset.t==='numbers'?'#numbers':location.pathname)});set(location.hash==='#numbers'?'numbers':'guides',false);
-  try{const n=+localStorage['pepper-at'];if(n>0){const g=$('.poster .go.btn');if(phone.matches){g.textContent=`Go on from step ${n+1}`;g.closest('a').href='pepper/index.html#'+(n+1)}}}catch{}}
+  try{$$('a.poster').forEach(a=>{const n=+localStorage[a.dataset.k+'-at'];if(n>0&&phone.matches){$('.go',a).textContent=`Go on from step ${n+1}`;a.href=a.dataset.k+'/index.html#'+(n+1)}})}catch{}}
