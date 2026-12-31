@@ -136,6 +136,28 @@ const val=n=>M.elements[n].value.trim(),plain=()=>T((n,d)=>val(n)||`[${d}]`),put
 M.oninput=put;M.onsubmit=e=>e.preventDefault();put();$('#m-copy').onclick=()=>copy(plain());$('#m-wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(plain()),'_blank','noopener');
 }
 
+// Shared tools for the kiwi, clove, coconut, haldi and hing guides. Nothing typed here leaves the reader's phone.
+const press=(bs,b)=>bs.forEach(x=>x.setAttribute('aria-pressed',x===b));
+// tap an answer, read why
+$$('.quiz').forEach(q=>{const bs=$$('button',q),say=q.parentElement.querySelector('.quiz-say');bs.forEach(b=>b.onclick=()=>{press(bs,b);q.classList.add('done');b.classList.add(b.dataset.ok?'yes':'not');say.innerHTML=(b.dataset.ok?'<b>Yes.</b> ':'<b>Not this one.</b> ')+b.dataset.say})});
+// tap a row, read the comparison
+$$('table.picks').forEach(t=>{const rs=$$('tr[data-say]',t),say=$('#'+t.dataset.out),go=r=>{rs.forEach(x=>{x.classList.toggle('sel',x===r);$('.pick',x).setAttribute('aria-pressed',x===r)});say.innerHTML=r.dataset.say};rs.forEach(r=>r.onclick=()=>go(r));go(rs[+t.dataset.at||0])});
+// columns by year
+$$('.cols').forEach(c=>{const bs=$$('button',c),say=$('#'+c.dataset.out),go=b=>{press(bs,b);say.innerHTML=b.dataset.say};bs.forEach(b=>b.onclick=()=>go(b));go(bs[bs.length-1])});
+// a number against a limit
+$$('tr[data-max],tr[data-min]').forEach(r=>{const i=$('input',r),t=$('.tag',r),out=$('#'+r.closest('table').dataset.out),all=$$('.tag',r.closest('table'));i.oninput=()=>{const x=parseFloat(i.value),no=x>+(r.dataset.max||1/0)||x<+(r.dataset.min||-1/0);t.className='tag'+(isNaN(x)?'':no?' no':' ok');t.textContent=isNaN(x)?'Waiting':no?'✕ '+(x>+(r.dataset.max||1/0)?'Too high':'Too low'):'✓ Fine';
+  const bad=all.filter(e=>e.classList.contains('no')).length,ok=all.filter(e=>e.classList.contains('ok')).length;out.textContent=bad?`${bad} of ${all.length} outside the limit.`:ok===all.length?'Every number is inside the limit.':`${ok} of ${all.length} checked.`}});
+// one sum, as big as the reader's own numbers
+const SUMS={
+  name:v=>{const more=v.kg*(v.own-v.plain),cost=v.classes*4500+v.extra,y1=more-cost;return[y1>0?'The name adds '+lakh(y1):'The name costs you '+lakh(-y1),y1<=0,more>0?`In the first year. From then on, about ${lakh(more)} a year, if the price holds.`:'Your two prices are the same, so the name is not earning yet.',[['The name brings',Math.max(0,more)],['It costs',cost]]]}};
+$$('form.sum').forEach(f=>{const out=f.closest('.show'),go=()=>{const v={};[...f.elements].forEach(e=>{if(e.name)v[e.name]=Math.max(0,parseFloat(e.value)||0)});$$('output',f).forEach(o=>o.textContent=ind(v[o.htmlFor[0]]||0)+(o.dataset.u||''));const[n,loss,t,bars]=SUMS[f.dataset.sum](v),big=Math.max(1,...bars.map(b=>b[1]));
+  const h=$('.bigline',out);h.textContent=n;h.classList.toggle('loss',!!loss);$('.sum-say',out).textContent=t;$$('.sum-bars>div',out).forEach((d,i)=>{const b=bars[i];d.hidden=!b;if(b){$('span',d).textContent=b[0];$('i',d).style.width=b[1]/big*62+'%';$('b',d).textContent=b[2]||lakh(b[1])}})};f.oninput=go;f.onsubmit=e=>e.preventDefault();go()});
+// kiwi: an orchard of boys and girls
+if($('#field')){const s=$('#plants'),go=()=>{const n=+s.value,b=Math.round(n/6);$$('#field i').forEach((e,i)=>{e.hidden=i>=n;e.classList.toggle('b',i<n&&i%6===(i/6|0)%6)});$('#plants-o').textContent=n;$('#field-say').innerHTML=`<b>${b}</b> boys, <b>${n-b}</b> girls. ${b} plants that will never give one fruit.`};s.oninput=go;go()}
+// the message, in the reader's own words
+if(D.msg&&$('#kmsg')){const F=$('#kmsg'),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),fill=f=>D.msg.replace(/\{(\w+)\|([^}]*)\}/g,(_,n,d)=>f(F.elements[n]?.value.trim(),d)),plain=()=>fill((v,d)=>v||`[${d}]`),put=()=>$('#letter').innerHTML=fill((v,d)=>v?esc(v):`<mark>${d}</mark>`);
+  F.oninput=put;F.onsubmit=e=>e.preventDefault();put();$('#m-copy').onclick=()=>copy(plain());$('#m-wa').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(plain()),'_blank','noopener')}
+
 // Phone only: top bar, swipe, sheets from the bottom, tabs on the home page
 const phone=matchMedia('(max-width:899px)');
 const pull=document.createElement('dialog');pull.className='pull';pull.innerHTML='<div class="ph"><span></span><button type="button">Done</button></div><div class="pb"></div>';document.body.append(pull);
