@@ -331,3 +331,5 @@ body.home{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
 @media(max-width:899px){.quiz button{font-size:17px;min-height:54px;padding:10px 12px}.quiz img{height:96px}.cols{height:196px;gap:3px}.cols i{height:calc(var(--h) * 146px)}.cols button{font-size:11.5px}.sum-bars>div{font-size:14px;grid-template-columns:98px 1fr}.sum-bars i{height:16px}.own td b{font-size:14.5px}#field{gap:5px}}
 @media(min-width:900px){.quiz,.cols{padding-left:0;padding-right:0}}
 @media(max-width:899px){form.sum>.slide{padding:12px 12px 0}}
+
+.quiz.odd button:last-child{grid-column:1/-1}
